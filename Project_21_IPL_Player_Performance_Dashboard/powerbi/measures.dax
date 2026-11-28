@@ -1,0 +1,54 @@
+Total Batter Runs =
+SUM ( batting_player_season[runs] )
+
+Total Balls Faced =
+SUM ( batting_player_season[balls_faced] )
+
+Total Batter Dismissals =
+SUM ( batting_player_season[dismissals] )
+
+Batting Average =
+DIVIDE ( [Total Batter Runs], [Total Batter Dismissals] )
+
+Batting Strike Rate =
+100 * DIVIDE ( [Total Batter Runs], [Total Balls Faced] )
+
+Total Wickets =
+SUM ( bowling_player_season[wickets] )
+
+Bowler Runs Conceded =
+SUM ( bowling_player_season[runs_conceded] )
+
+Bowler Legal Balls =
+SUM ( bowling_player_season[legal_balls] )
+
+Bowling Economy =
+6 * DIVIDE ( [Bowler Runs Conceded], [Bowler Legal Balls] )
+
+Bowling Average =
+DIVIDE ( [Bowler Runs Conceded], [Total Wickets] )
+
+Players (Batting Table) =
+DISTINCTCOUNT ( batting_player_season[player] )
+
+Season Count =
+DISTINCTCOUNT ( batting_player_season[season] )
+
+-- Visual filter helper: apply Rank <= 10 to a table/bar chart.
+Batter Rank =
+RANKX (
+    ALLSELECTED ( batting_player_season[player] ),
+    [Total Batter Runs],
+    ,
+    DESC,
+    DENSE
+)
+
+Bowler Rank =
+RANKX (
+    ALLSELECTED ( bowling_player_season[player] ),
+    [Total Wickets],
+    ,
+    DESC,
+    DENSE
+)

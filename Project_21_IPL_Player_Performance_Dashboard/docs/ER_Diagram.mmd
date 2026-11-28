@@ -1,0 +1,34 @@
+erDiagram
+    DIM_MATCH ||--o{ FACT_DELIVERY : contains
+    DIM_PLAYER ||--o{ FACT_DELIVERY : batter
+    DIM_PLAYER ||--o{ FACT_DELIVERY : bowler
+    DIM_TEAM ||--o{ FACT_DELIVERY : batting_team
+    DIM_TEAM ||--o{ FACT_DELIVERY : bowling_team
+    DIM_MATCH {
+        NUMBER match_id PK
+        VARCHAR season
+        DATE match_date
+        VARCHAR team1
+        VARCHAR team2
+        VARCHAR winner
+    }
+    DIM_PLAYER {
+        NUMBER player_id PK
+        VARCHAR player_name
+    }
+    DIM_TEAM {
+        NUMBER team_id PK
+        VARCHAR team_name
+    }
+    FACT_DELIVERY {
+        NUMBER delivery_id PK
+        NUMBER match_id FK
+        NUMBER batter_id FK
+        NUMBER bowler_id FK
+        NUMBER batting_team_id FK
+        NUMBER bowling_team_id FK
+        NUMBER batsman_runs
+        NUMBER total_runs
+        NUMBER is_legal_ball
+        NUMBER bowler_wicket
+    }
