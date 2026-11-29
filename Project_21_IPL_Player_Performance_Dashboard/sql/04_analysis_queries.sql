@@ -1,46 +1,110 @@
--- Q1 Top 10 run scorers by season
-SELECT * FROM (
-  SELECT SEASON, PLAYER_NAME, RUNS,
-         DENSE_RANK() OVER(PARTITION BY SEASON ORDER BY RUNS DESC) AS RUN_RANK
-  FROM VW_BATTING_PLAYER_SEASON
-) WHERE RUN_RANK <= 10 ORDER BY SEASON, RUN_RANK, PLAYER_NAME;
 
--- Q2 Top 10 wicket takers by season (ties preserved)
-SELECT * FROM (
-  SELECT SEASON, PLAYER_NAME, WICKETS,
-         DENSE_RANK() OVER(PARTITION BY SEASON ORDER BY WICKETS DESC) AS WICKET_RANK
-  FROM VW_BOWLING_PLAYER_SEASON
-) WHERE WICKET_RANK <= 10 ORDER BY SEASON, WICKET_RANK, PLAYER_NAME;
+-- ==========================================
+-- 1. TOP 10 BATSMEN BY TOTAL IPL RUNS
+-- ==========================================
 
--- Q3 Player comparison: replace names and season
-SELECT * FROM VW_BATTING_PLAYER_SEASON
-WHERE SEASON='2024' AND PLAYER_NAME IN ('Virat Kohli','Rohit Sharma');
+SELECT
+    PLAYER,
+    SUM(RUNS) AS TOTAL_RUNS,
+    SUM(FOURS) AS TOTAL_FOURS,
+    SUM(SIXES) AS TOTAL_SIXES,
+    ROUND(
+        100.0 * SUM(RUNS) / NULLIF(SUM(BALLS_FACED), 0), 2
+    ) AS STRIKE_RATE
+FROM IPL_BATTING
+GROUP BY PLAYER
+ORDER BY TOTAL_RUNS DESC
+LIMIT 10;
 
--- Q4 Season-wise team runs
-SELECT SEASON, SUM(TOTAL_RUNS) AS TOTAL_MATCH_RUNS
-FROM FACT_DELIVERY GROUP BY SEASON ORDER BY SEASON;
 
--- Q5 Highest individual batter runs by season
-SELECT SEASON, PLAYER_NAME, RUNS FROM (
-  SELECT SEASON, PLAYER_NAME, RUNS,
-         ROW_NUMBER() OVER(PARTITION BY SEASON ORDER BY RUNS DESC, PLAYER_NAME) AS RN
-  FROM VW_BATTING_PLAYER_SEASON
-) WHERE RN=1;
+-- ==========================================
+-- 2. TOP 10 BOWLERS BY TOTAL WICKETS
+-- ==========================================
 
--- Q6 Bowling economy leaderboard; minimum 60 legal balls to reduce tiny-sample bias
-SELECT SEASON, PLAYER_NAME, ECONOMY, WICKETS, LEGAL_BALLS
-FROM VW_BOWLING_PLAYER_SEASON
-WHERE LEGAL_BALLS >= 60
-ORDER BY SEASON, ECONOMY;
+SELECT
+    PLAYER,
+    SUM(WICKETS) AS TOTAL_WICKETS,
+    SUM(RUNS_CONCEDED) AS RUNS_CONCEDED,
+    ROUND(
+        6.0 * SUM(RUNS_CONCEDED) /
+        NULLIF(SUM(LEGAL_BALLS), 0), 2
+    ) AS ECONOMY
+FROM IPL_BOWLING
+GROUP BY PLAYER
+ORDER BY TOTAL_WICKETS DESC
+LIMIT 10;
 
--- Q7 Player season rank with ties
-SELECT SEASON, PLAYER_NAME, RUNS,
-       RANK() OVER(PARTITION BY SEASON ORDER BY RUNS DESC) AS RANK_POSITION,
-       DENSE_RANK() OVER(PARTITION BY SEASON ORDER BY RUNS DESC) AS DENSE_RANK_POSITION
-FROM VW_BATTING_PLAYER_SEASON
-ORDER BY SEASON, RANK_POSITION, PLAYER_NAME;
 
--- Q8 Match-level runs and wickets (for validation)
-SELECT MATCH_ID, SEASON, SUM(TOTAL_RUNS) AS MATCH_RUNS,
-       SUM(BOWLER_WICKET) AS BOWLER_CREDITED_WICKETS
-FROM FACT_DELIVERY GROUP BY MATCH_ID, SEASON ORDER BY MATCH_ID;
+-- ==========================================
+-- 3. SEASON-WISE TOP 5 BATSMEN
+-- ==========================================
+
+SELECT *
+FROM (
+    SELECT
+        SEASON,
+        PLAYER,
+        SUM(RUNS) AS TOTAL_RUNS,
+        DENSE_RANK() OVER (
+            PARTITION BY SEASON
+            ORDER BY SUM(RUNS) DESC
+        ) AS PLAYER_RANK
+    FROM IPL_BATTING
+    GROUP BY SEASON, PLAYER
+)
+WHERE PLAYER_RANK <= 5
+ORDER BY SEASON, PLAYER_RANK;
+
+
+-- ==========================================
+-- 4. SEASON-WISE TOP 5 BOWLERS
+-- ==========================================
+
+SELECT *
+FROM (
+    SELECT
+        SEASON,
+        PLAYER,
+        SUM(WICKETS) AS TOTAL_WICKETS,
+        DENSE_RANK() OVER (
+            PARTITION BY SEASON
+            ORDER BY SUM(WICKETS) DESC
+        ) AS PLAYER_RANK
+    FROM IPL_BOWLING
+    GROUP BY SEASON, PLAYER
+)
+WHERE PLAYER_RANK <= 5
+ORDER BY SEASON, PLAYER_RANK;
+
+
+-- ==========================================
+-- 5. PLAYER BATTING COMPARISON
+-- Change player names as required
+-- ==========================================
+
+SELECT
+    PLAYER,
+    SUM(RUNS) AS TOTAL_RUNS,
+    ROUND(
+        SUM(RUNS) * 1.0 /
+        NULLIF(SUM(DISMISSALS), 0), 2
+    ) AS BATTING_AVERAGE,
+    ROUND(
+        100.0 * SUM(RUNS) /
+        NULLIF(SUM(BALLS_FACED), 0), 2
+    ) AS STRIKE_RATE
+FROM IPL_BATTING
+WHERE PLAYER IN ('V Kohli', 'RG Sharma')
+GROUP BY PLAYER;
+
+
+-- ==========================================
+-- 6. SEASON-WISE TOTAL RUNS
+-- ==========================================
+
+SELECT
+    SEASON,
+    SUM(RUNS) AS TOTAL_RUNS
+FROM IPL_BATTING
+GROUP BY SEASON
+ORDER BY SEASON;
